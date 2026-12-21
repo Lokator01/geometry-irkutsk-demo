@@ -63,8 +63,8 @@ export async function decode(src){
   return img
 }
 async function pdfPreview(file) {
-  const pdf=await import('../vendor/pdf.min.mjs?v=eca8ea9b8a8e')
-  pdf.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdf.worker.min.mjs?v=eca8ea9b8a8e',import.meta.url).href
+  const pdf=await import('../vendor/pdf.min.mjs?v=69017ce6354b')
+  pdf.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdf.worker.min.mjs?v=69017ce6354b',import.meta.url).href
   const task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false,useWasm:false})
   task.onPassword=()=>task.destroy()
   try {

@@ -1,5 +1,5 @@
-import {attach,cleanup,preview,read,download} from './store.js?v=eca8ea9b8a8e'
-import {$,esc,action,notify} from './ui.js?v=eca8ea9b8a8e'
+import {attach,cleanup,preview,read,download} from './store.js?v=69017ce6354b'
+import {$,esc,action,notify} from './ui.js?v=69017ce6354b'
 
 export function uploads(plan=false){
   return `<div class="uploader">

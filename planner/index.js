@@ -1,5 +1,6 @@
-import { Kitchen as K, mm, limits, sections, finishes, fills, project, serialize } from './model.js?v=eca8ea9b8a8e'
-import { paint } from './plan.js?v=eca8ea9b8a8e'
+import {roomEntry,measureInput,readInput,parseNumber,metres,decimal,modelDimensions,estimate,roomSummary} from '../app/units.js?v=69017ce6354b'
+import { Kitchen as K, mm, limits, sections, finishes, fills, project, serialize } from './model.js?v=69017ce6354b'
+import { paint } from './plan.js?v=69017ce6354b'
 
 const colors={...K.shades,mirror:'Зеркало'}
 const names={lower:'Низ',upper:'Верх',top:'Столешница',apron:'Фартук'}
@@ -33,19 +34,19 @@ const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 const button=(act,html,cls='',attrs='')=>`<button type="button" data-do="${act}" class="${cls}" ${attrs}>${html}</button>`
 const tool=(act,k,title)=>button(act,icon(k),'gp-icon',`title="${title}" aria-label="${title}"`)
 const group=(key,list,selected,cols=2)=>`<div class="gp-grid" style="--n:${cols}">${Object.entries(list).map(([v,t])=>button(key+':'+v,t,'',`aria-pressed="${selected===v}"`)).join('')}</div>`
-const field=(key,label,value,[min,max])=>`<label>${label}<input type="number" step="1" inputmode="numeric" min="${min}" max="${max}" data-field="${key}" value="${value}"></label>`
+const field=(key,label,value,[min,max])=>measureInput(key,label,value,min,max,`required data-field="${key}"`)
 const layoutPaths={straight:'M3 4H43V11H3Z',corner:'M3 4H43V32H36V11H3Z',u:'M3 4H43V32H36V11H10V32H3Z',island:'M3 4H43V11H3Z M12 20H34V29H12Z'}
 const layouts=Object.fromEntries(Object.entries(K.layouts).map(([k,t])=>[k,`<svg width="45" height="30" viewBox="0 0 46 36" aria-hidden="true"><path fill="currentColor" d="${layoutPaths[k]}"/></svg>${t}`]))
 const clone=object=>JSON.parse(JSON.stringify(object))
 export function describe(c,kind=c?.kind){
   if(!c)return {}
   if(kind==='wardrobe')return {
-    'Габариты Ш × В × Г':[c.width,c.height,c.depth].join(' × ')+' мм',
+    ...modelDimensions(c,kind),
     'Исполнение':c.builtin?'Встроенный':'Отдельно стоящий','Секции':String(c.count),
     'Двери':c.doors==='sliding'?'Купе':'Распашные','Фасады':colors[c.lower],'Корпус':colors[c.body],
     'Наполнение':fills[c.filling],'Отделка':finishes[c.material]}
   return {
-    'Помещение Д × Ш × В':[c.length,c.width,c.height].join(' × ')+' мм',
+    ...modelDimensions(c,kind),
     'Планировка':K.layouts[c.layout]+(c.custom?' с изменениями':''),
     'Фасады':`Верх — ${colors[c.upper]}, низ — ${colors[c.lower]}`,'Покрытие':finishes[c.material],
     'Столешница':colors[c.top],'Фартук':colors[c.apron],
@@ -56,7 +57,7 @@ export function describe(c,kind=c?.kind){
 }
 
 export async function mount(root,api,kind){
-  const css=new URL('./style.css?v=mobile-3d-r2',import.meta.url).href
+  const css=new URL('./style.css?v=69017ce6354b',import.meta.url).href
   if(!document.querySelector('link[href="'+css+'"]')){
     const link=document.createElement('link')
     link.rel='stylesheet';link.href=css;document.head.append(link)
@@ -64,6 +65,7 @@ export async function mount(root,api,kind){
   const kitchen=kind==='kitchen'
   const tabs=kitchen?{room:'Планировка',finish:'Материалы',add:'Модули',detail:'Настройки'}:{body:'Размеры',finish:'Материалы',room:'Наполнение',detail:'Настройки'}
   let [p,initialNotes]=project(kind,api.seed||{},api.config)
+  let entryMode=p.area||(!api.seed?.length&&!p.measured&&!p.custom)?'area':'sides'
   let tab=kitchen?'room':'body',surface='lower',mode='scene',layer='base',folded=false
   let scene,dead=false,failed='',drag=null,toastTimer,zoom=1,pan={x:0,y:0},opened=0,seated=false,expanded=false,clean=false
   const undo=[],redo=[],events=new AbortController()
@@ -132,11 +134,11 @@ export async function mount(root,api,kind){
     redo.length=0
     persist()
   }
-  function change(fn,keep=true){
+  function change(fn,keep=true,roomField=null){
     const before=clone(p)
     if(fn()===false)p=before
     else remember(before)
-    render(keep)
+    render(keep,roomField)
   }
   function resetZoom(){zoom=1;pan={x:0,y:0}}
   const draw=()=>paint(paper,p,layer,zoom,pan)
@@ -156,22 +158,22 @@ export async function mount(root,api,kind){
       return button('color:'+k,`<i class="gp-${style}" style="--color:${k==='mirror'?'#888':k}">${p[surface]===k?icon('tick'):''}</i>${colors[k]}`,'',`aria-pressed="${p[surface]===k}"`)
     }).join('')}</div><h3>Покрытие фасадов</h3>`+group('material',finishes,p.material,3)
   }
+  const roomNotes=()=>(p.notes||[]).map(t=>`<p>${t}</p>`).join('')
   function roomPanel(){
     if(!kitchen)return group('filling',fills,p.filling)+toggle('hidden','Скрыть двери')+'<p>Полки и штанги подстраиваются под размеры секций.</p>'
     return `<div class="gp-layout">${group('layout',layouts,p.layout,2)}</div>
-      <h3>Помещение, мм</h3><div class="gp-grid" style="--n:3">
-      ${field('w','Длина',mm(p.w),limits.length)}${field('d','Ширина',mm(p.d),limits.width)}${field('h','Высота',mm(p.h),limits.height)}</div>
+      <h3>Помещение</h3>${roomEntry(serialize(p),entryMode,true)}
       <p>При смене формы или размеров комнаты мебель расставится заново. Действие можно отменить.</p>
       ${button('openings','Окна и двери','gp-wide')}
-      ${(p.notes||[]).map(t=>`<p>${t}</p>`).join('')}`
+      <div class="gp-room-notes">${roomNotes()}</div>`
   }
   function bodyPanel(){
-    return `<div class="gp-grid" style="--n:3">${['span','rise','depth'].map((k,i)=>field(k,['Ширина, мм','Высота, мм','Глубина, мм'][i],p[k],limits[k])).join('')}</div>
+    return `<div class="gp-grid" style="--n:3">${['span','rise','depth'].map((k,i)=>field(k,['Ширина, м','Высота, м','Глубина, м'][i],p[k],limits[k])).join('')}</div>
       <h3>Секции</h3><div class="gp-step">${tool('count:-1','less','Уменьшить число секций')}${p.count}${tool('count:1','more','Добавить секцию')}</div>
       <h3>Конструкция</h3>
       ${group('builtin',{no:'Отдельный',yes:'Встроенный'},p.builtin?'yes':'no')}
       <h3>Двери</h3>${group('doors',{hinged:'Распашные',sliding:'Купе'},p.doors)}
-      ${toggle('hidden','Скрыть двери')}${(p.notes||[]).map(t=>`<p>${t}</p>`).join('')}`
+      ${toggle('hidden','Скрыть двери')}${roomNotes()}`
   }
   const hasHood=()=>kitchen&&p.items.some(i=>i.type==='hob'&&K.hoodCabinet(p,i))
   function lightButton(action,key,active,name){
@@ -202,8 +204,8 @@ export async function mount(root,api,kind){
     return `<h3>${K.catalog[i.type][0]}</h3>
       ${opening?group('wall',{0:'Сверху',1:'Справа',2:'Снизу',3:'Слева'},String(f.wall)):''}
       ${fixed?'<p>Переместите модуль в угол на плане.</p>':`<div class="gp-grid">
-      ${field('iw','Ширина, мм',mm(i.w),[i.type==='sink'?500:i.type==='hob'||i.type==='tall'||i.type==='fridge'?600:300,opening?4800:1800])}
-      ${opening?field('ih','Высота, мм',mm(i.h),[250,mm(p.h)-(i.type==='window'?1020:20)])+field('io','Отступ, мм',f.offset,[0,mm(i.rot%180?p.d:p.w)-f.width]):button('rotate','Повернуть 90°')}</div>`}
+      ${field('iw','Ширина, м',mm(i.w),[i.type==='sink'?500:i.type==='hob'||i.type==='tall'||i.type==='fridge'?600:300,opening?4800:1800])}
+      ${opening?field('ih','Высота, м',mm(i.h),[250,mm(p.h)-(i.type==='window'?1020:20)])+field('io','Отступ, м',f.offset,[0,mm(i.rot%180?p.d:p.w)-f.width]):button('rotate','Повернуть 90°')}</div>`}
       ${i.type==='sink'?toggle('round','Круглая мойка',i.round):''}
       ${i.type==='upper'?toggle('lift','Складные дверцы',i.lift):''}
       ${i.type==='fridge'||i.type==='upper'&&!i.lift?toggle('hinge','Петли справа',i.hinge==='right'):''}
@@ -255,8 +257,19 @@ export async function mount(root,api,kind){
     content.scrollTop=scroll
     actions()
   }
-  function render(keep=true){
-    ui(keep)
+  function render(keep=true,roomField=null){
+    if(roomField){
+      // On blur keep the next tap's target mounted, including presets and the height input.
+      const room=serialize(p)
+      const value=roomField.name==='area'?decimal(room.area,2):metres(room[roomField.name])
+      roomField.value=roomField.defaultValue=value
+      $('.room-result').textContent=roomSummary(room,entryMode==='area'&&!room.points?.length)
+      for(const b of content.querySelectorAll('[data-area]'))b.setAttribute('aria-pressed',String(+b.dataset.area===room.area))
+      $('.gp-room-notes').innerHTML=roomNotes()
+      actions()
+      $('[data-do="undo"]').disabled=!undo.length
+      $('[data-do="redo"]').disabled=!redo.length
+    }else ui(keep)
     if(mode==='plan')draw()
     else if(scene)try{scene.update(p);scene.resize()}catch(error){failure(error)}
   }
@@ -291,7 +304,7 @@ export async function mount(root,api,kind){
     $('.gp-loader').hidden=false
     failed=''
     try{
-      const {createKitchenScene}=await import('./scene.js?v=mobile-3d-r2').catch(cause=>{throw Object.assign(Error('scene.js',{cause}),{code:'module'})})
+      const {createKitchenScene}=await import('./scene.js?v=69017ce6354b').catch(cause=>{throw Object.assign(Error('scene.js',{cause}),{code:'module'})})
       if(dead)return
       scene=createKitchenScene(host,{message,failure,ignorePick:()=>clean,openCount:n=>{opened=n;actions()},seat:v=>{seated=v;actions()},light:k=>k==='hood'?act('toggle','hoodLight'):act('lights'),select:id=>{
         if(tab==='add'&&kitchen){p.selected=id;ui(false)}
@@ -323,30 +336,46 @@ export async function mount(root,api,kind){
     layer='base';resetZoom()
   }
   function resizeField(el){
-    const key=el.dataset.field,n=Number(el.value)
-    if(!el.value||!el.validity.valid||!Number.isInteger(n)){
-      message(`Введите целое число от ${el.min} до ${el.max} мм`)
-      el.value=el.defaultValue;return
+    const key=el.dataset.field,n=readInput(el)
+    if(!el.validity.valid||n==null){
+      message(el.validationMessage||'Введите размер в метрах.')
+      el.value=el.defaultValue;el.setCustomValidity('')
+      if(key==='area')$('.room-result').textContent=roomSummary(serialize(p),true)
+      return
     }
-    if(n===Number(el.defaultValue))return
+    if(n===parseNumber(el.defaultValue,key==='area')){
+      if(key==='area')$('.room-result').textContent=roomSummary(serialize(p),true)
+      return
+    }
     change(()=>{
       if(!kitchen){
         p[key]=n
         const [low,high]=sections(p.span),count=Math.min(high,Math.max(low,p.count))
         if(p.count!==count)message('Число секций адаптировано под ширину шкафа.')
         p.count=count
+      }else if(key==='area'){
+        const {length,width}=estimate(n)
+        p.area=n;p.w=length/10;p.d=width/10
+        arrange(p.layout)
       }else if(key[0]==='i'){
         const i=picked()
         if(K.opening(i))return relocate(i,{[({iw:'width',ih:'height',io:'offset'})[key]]:n})
         return adjust(i,{w:n/10})
       }else{
         p[key]=n/10
-        if(key!=='h')arrange(p.layout)
+        if(key!=='h'){
+          delete p.area
+          if(p.points?.length){
+            const axis=key==='w'?'x':'y',old=Math.max(...p.points.map(v=>v[axis]))
+            if(old)for(const v of p.points)v[axis]*=n/old
+          }
+          arrange(p.layout)
+        }
         else if(p.items.some(i=>K.opening(i)&&i.h+(i.type==='window'?102:2)>p.h)){
           message('Проём выше комнаты. Сначала измените его размер.');return false
         }
       }
-    })
+    },true,el.closest('.room-entry')?el:null)
   }
   function fullscreen(){
     expanded=!expanded
@@ -456,7 +485,23 @@ export async function mount(root,api,kind){
   }
 
 
+  on(app,'input',e=>{
+    const el=e.target
+    if(el.dataset.field==='area'){
+      const n=readInput(el)
+      $('.room-result').textContent=el.validationMessage||(n?roomSummary(estimate(n)):'Введите площадь комнаты.')
+    }
+  })
   on(app,'click',e=>{
+    const option=e.target.closest('[data-size-mode],[data-area]')
+    if(option){
+      if(option.dataset.sizeMode){entryMode=option.dataset.sizeMode;ui()}
+      else{
+        const input=$('[data-field=area]')
+        input.value=option.dataset.area;resizeField(input)
+      }
+      return
+    }
     const b=e.target.closest('[data-do]')
     if(b)act(...b.dataset.do.split(':'))
   })

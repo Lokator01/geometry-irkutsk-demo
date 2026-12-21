@@ -1,7 +1,7 @@
-import {$,esc,btn,action,details,cats,pairs,modelFor,missing,notify} from './ui.js?v=eca8ea9b8a8e'
-import {bindFiles} from './attachments.js?v=eca8ea9b8a8e'
-import {plan,fixtureText} from './measure.js?v=eca8ea9b8a8e'
-import {list,read} from './store.js?v=eca8ea9b8a8e'
+import {$,esc,btn,action,details,cats,pairs,modelFor,missing,notify} from './ui.js?v=69017ce6354b'
+import {bindFiles} from './attachments.js?v=69017ce6354b'
+import {plan,fixtureText} from './measure.js?v=69017ce6354b'
+import {list,read} from './store.js?v=69017ce6354b'
 
 export function demo(el){
   const routes={home:'Основной сайт',catalog:'Каталог',kitchen:'Кухня в 3D',wardrobe:'Шкаф в 3D',measure:'Цифровой замер',automation:'Автоматизация',office:'Кабинет специалиста'}
@@ -66,7 +66,7 @@ export async function office(el,ctx,route){
     if(!b||!['pdf','json','dxf'].includes(b.dataset.do))return
     b.disabled=true
     const text=b.textContent;b.textContent='Подготовка…'
-    try{await (await import('./export.js?v=eca8ea9b8a8e')).output(p,b.dataset.do)}
+    try{await (await import('./export.js?v=69017ce6354b')).output(p,b.dataset.do)}
     catch(err){notify('Не удалось создать файл. '+err.message)}
     finally{b.disabled=false;b.textContent=text}
   }

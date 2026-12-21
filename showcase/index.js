@@ -1,4 +1,4 @@
-import { company, works, categories } from './content.js?v=eca8ea9b8a8e'
+import { company, works, categories } from './content.js?v=69017ce6354b'
 export { company, works }
 
 const icons = {
@@ -45,7 +45,7 @@ const featured = ['coffee', 'closet', 'panel', 'circle'].map(photo)
 function hero(){
   return `<section class="sh-hero">
     <picture>
-      <source media="(max-aspect-ratio: 4/5)" srcset="./showcase/photos/portrait.webp?v=eca8ea9b8a8e">
+      <source media="(max-aspect-ratio: 4/5)" srcset="./showcase/photos/portrait.webp?v=69017ce6354b">
       <img src="${photo('glass').src}" alt="Кухня мастерской с деревянными фасадами и подсветкой" fetchpriority="high">
     </picture>
     <div class="sh-bound sh-caption">
@@ -120,7 +120,7 @@ function workshop(page){
       <p>Подберём материалы и фурнитуру, уточним размеры на замере. После согласования проекта изготовим и установим мебель.</p>
       ${page?button('estimate','Рассчитать стоимость','sh-gold'):button('about','Как мы работаем')}
     </div>
-    <img src="./showcase/photos/detail.webp?v=eca8ea9b8a8e" alt="Рельефный фасад и открытая полка с подсветкой" loading="${page?'eager':'lazy'}">
+    <img src="./showcase/photos/detail.webp?v=69017ce6354b" alt="Рельефный фасад и открытая полка с подсветкой" loading="${page?'eager':'lazy'}">
   </section>`
 }
 const reviews=[

@@ -1,4 +1,5 @@
-import {$,esc,cats,action,btn,pairs,sizeFields,sizes,setDimension} from './ui.js?v=eca8ea9b8a8e'
+import {roomEntry} from './units.js?v=69017ce6354b'
+import {$,esc,cats,action,btn,pairs,sizeFields,sizes,bindSizes} from './ui.js?v=69017ce6354b'
 
 const sets={
  kitchen:[
@@ -43,7 +44,7 @@ const tones={'Графит и дерево':['#363534','#986946'],'Графит 
 const paths=['M10 12H70','M10 48V12H70','M10 48V12H70V48','M10 12H70M24 39H56']
 export function seed(p){
   const a=p.answers,r=p.room
-  const result={length:r.length,width:r.width,height:r.height,fixtures:r.fixtures,points:r.points}
+  const result={area:r.area,length:r.length,width:r.width,height:r.height,fixtures:r.fixtures,points:r.points}
   if(p.category==='wardrobe'){
     return {...result,width:p.size.width||p.size.length,height:p.size.height,depth:p.size.depth,builtin:({'В нише':true,'Отдельно у стены':false})[a.Корпус],doors:({'Купе':'sliding','Распашные':'hinged'})[a.Двери],facade:({'Зеркальные':'mirror','Графитовые':'dark','Светлые':'light','Под дерево':'wood'})[a.Фасады],filling:({'Полки':'shelves','Ящики':'drawers','Штанги':'rails','Всё вместе':'mixed'})[a.Наполнение]}
   }
@@ -62,6 +63,7 @@ export function quiz(el,ctx,route){
   const bypass=btn('Сразу к заявке','order','quiet')
   const change=action('Изменить выбор','category','quiet')
   const top=()=>`<div class="row spread"><strong>${cats[p.category]}</strong>${change}</div>`
+  let sizeDraft
   function step(n){
     const questions=[...sets[p.category],['Размеры',p.category==='kitchen'?'Какие размеры у помещения?':'Какие размеры у мебели?']]
     p.step=n;save();window.scrollTo(0,0)
@@ -79,8 +81,10 @@ export function quiz(el,ctx,route){
     const [key,title,...opts]=questions[n]
     const val=p.answers[key], multi=key==='Техника'
     const size=key==='Размеры'
-    const body=size?sizeFields(p.category==='kitchen'?p.room:p.size,p.category==='kitchen'?undefined:['width','height','depth']):key==='Задача'?`<label>Описание<textarea name="task" maxlength="1600" placeholder="Например, стеллаж под лестницей">${esc(val)}</textarea></label><p>Фото и эскизы можно добавить в заявке.</p>`:`<div class="variants">${opts.map((t,i)=>`<button class="b option" data-choice="${t}" aria-pressed="${multi?!!val?.includes(t):val===t}">${key==='Планировка'?`<svg viewBox="0 0 80 60"><path d="${paths[i]}"/></svg>`:tones[t]?`<i style="background:linear-gradient(110deg,${tones[t][0]} 50%,${tones[t].at(-1)} 50%)"></i>`:''}${t}</button>`).join('')}</div>`
+    if(size)sizeDraft=structuredClone(p.category==='kitchen'?p.room:p.size)
+    const body=size?(p.category==='kitchen'?roomEntry(sizeDraft):sizeFields(sizeDraft,['width','height','depth'])):key==='Задача'?`<label>Описание<textarea name="task" maxlength="1600" placeholder="Например, стеллаж под лестницей">${esc(val)}</textarea></label><p>Фото и эскизы можно добавить в заявке.</p>`:`<div class="variants">${opts.map((t,i)=>`<button class="b option" data-choice="${t}" aria-pressed="${multi?!!val?.includes(t):val===t}">${key==='Планировка'?`<svg viewBox="0 0 80 60"><path d="${paths[i]}"/></svg>`:tones[t]?`<i style="background:linear-gradient(110deg,${tones[t][0]} 50%,${tones[t].at(-1)} 50%)"></i>`:''}${t}</button>`).join('')}</div>`
     draw(`${top()}<progress value="${n+1}" max="${questions.length}"></progress><p>Вопрос ${n+1} из ${questions.length}${multi?' · Можно выбрать несколько':''}</p><h1>${title}</h1>${body}<div class="row">${action('Назад','back')}${multi||size||key==='Задача'?action('Дальше','next','primary'):''}${action('Пока не знаю','skip','quiet')}</div>${bypass}`)
+    if(size)bindSizes(el,sizeDraft)
   }
   function stage(){
     p.step=0;save()
@@ -110,11 +114,9 @@ export function quiz(el,ctx,route){
     else if(choice)p.answers[key]=choice
     else if(key==='Задача')p.answers[key]=$('textarea',el).value
     else if(key==='Размеры'){
-      for(const field of el.querySelectorAll('input')){
-        if(!field.reportValidity())return
-        const obj=p.category==='kitchen'?p.room:p.size
-        setDimension(obj,field.name,Number(field.value)||undefined)
-      }
+      for(const field of el.querySelectorAll('input'))if(!field.reportValidity())return
+      if(p.category==='kitchen')p.room=sizeDraft
+      else p.size=sizeDraft
     }
     if(!p.answers[key]?.length)delete p.answers[key]
     delete p.models[p.category]

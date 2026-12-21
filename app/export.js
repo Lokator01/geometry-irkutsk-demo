@@ -1,7 +1,7 @@
-import {details,modelFor} from './ui.js?v=eca8ea9b8a8e'
-import {canvasJPEG,decode,preview,download} from './store.js?v=eca8ea9b8a8e'
-import {plan,walls,fixtureText} from './measure.js?v=eca8ea9b8a8e'
-import {marked} from './markup.js?v=eca8ea9b8a8e'
+import {details,modelFor} from './ui.js?v=69017ce6354b'
+import {canvasJPEG,decode,preview,download} from './store.js?v=69017ce6354b'
+import {plan,walls,fixtureText} from './measure.js?v=69017ce6354b'
+import {marked,markLabel} from './markup.js?v=69017ce6354b'
 
 function dxf(r){
   const data=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$MEASUREMENT','70',1,'0','ENDSEC','0','SECTION','2','ENTITIES']
@@ -24,8 +24,8 @@ const load=src=>new Promise((resolve,reject)=>{
   s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Проверьте загрузку модулей PDF.'));document.head.append(s)
 })
 export async function sheet(p){
-  if(!window.PDFLib)await load('./vendor/pdf-lib.min.js?v=eca8ea9b8a8e')
-  if(!window.fontkit)await load('./vendor/fontkit.min.js?v=eca8ea9b8a8e')
+  if(!window.PDFLib)await load('./vendor/pdf-lib.min.js?v=69017ce6354b')
+  if(!window.fontkit)await load('./vendor/fontkit.min.js?v=69017ce6354b')
   const {PDFDocument,rgb}=window.PDFLib
   const doc=await PDFDocument.create()
   doc.registerFontkit(window.fontkit)
@@ -80,7 +80,7 @@ export async function sheet(p){
     if(f.type==='pdf')line('Показана первая страница PDF')
     const src=await preview(f.id)
     if(src)await picture(await jpeg(marked(f,src)),490)
-    f.marks.forEach(m=>line(m.text))
+    f.marks.forEach(m=>line(markLabel(m)))
   }
   return new Blob([await doc.save()],{type:'application/pdf'})
 }

@@ -1,10 +1,10 @@
-import {fresh,attach} from './store.js?v=eca8ea9b8a8e'
+import {fresh,attach} from './store.js?v=69017ce6354b'
 export async function example(works){
   const p=fresh()
   p.contact={name:'Демо',phone:'+7 000 000-00-00',budget:'Ориентир уточнить',note:'Нужны ящики рядом с варочной панелью. Розетки можно перенести.'}
   p.category='kitchen';p.work=works.find(w=>w.category==='kitchen')
   p.answers={'Планировка':'Угловая','Материалы':'Графит и дерево','Техника':['Холодильник','Духовка','Посудомойка','Варочная панель']}
-  p.room={length:4200,width:3200,height:2700,points:[],note:'Подоконник на высоте 930 мм.',fixtures:[
+  p.room={length:4200,width:3200,height:2700,points:[],note:'Подоконник на высоте 0,93 м.',fixtures:[
     {type:'Окно',wall:3,width:1450,height:1400,offset:720},
     {type:'Дверь',wall:2,width:900,height:2100,offset:1800},
     {type:'Вода',wall:1,width:100,offset:1300,height:500},
@@ -20,13 +20,13 @@ export async function example(works){
   c.strokeStyle='#8c836c';c.lineWidth=3;c.beginPath();c.moveTo(474,770);c.lineTo(474,590);c.arc(474,770,180,-Math.PI/2,0);c.stroke()
   c.fillStyle='#87b4c3';c.fillRect(166,336,28,290)
   c.fillStyle='#383731';c.font='30px Arial';c.fillText('Кухня',554,428)
-  c.font='23px Arial';c.fillText('Высота 2700 мм',513,475)
+  c.font='23px Arial';c.fillText('Высота 2,7 м',513,475)
   c.fillText('План для демонстрации',64,854)
-  c.fillText('3200 мм',1054,455)
+  c.fillText('3,2 м',1054,455)
   const blob=await new Promise(ok=>canvas.toBlob(ok))
   const f=await attach(new File([blob],'План кухни.png',{type:'image/png'}),true)
   f.ratio=5
-  f.marks=[{tool:'scale',pts:[{x:180,y:130},{x:1020,y:130}],text:'Эталон 4200 мм',mm:4200},{tool:'point',pts:[{x:1020,y:400}],text:'Вода'},{tool:'point',pts:[{x:580,y:130}],text:'Розетка'}]
+  f.marks=[{tool:'scale',pts:[{x:180,y:130},{x:1020,y:130}],text:'Эталон 4,2 м',mm:4200},{tool:'point',pts:[{x:1020,y:400}],text:'Вода'},{tool:'point',pts:[{x:580,y:130}],text:'Розетка'}]
   p.files=[f]
   return p
 }

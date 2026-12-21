@@ -1,9 +1,9 @@
-import {$,esc,notify,modal,btn,action,missing} from './ui.js?v=eca8ea9b8a8e'
-import {fresh,read,write,list,remove,cleanup} from './store.js?v=eca8ea9b8a8e'
-import {quiz,categoryCards,seed} from './quiz.js?v=eca8ea9b8a8e'
-import {order} from './order.js?v=eca8ea9b8a8e'
-import {measure} from './measure.js?v=eca8ea9b8a8e'
-import {demo,office} from './office.js?v=eca8ea9b8a8e'
+import {$,esc,notify,modal,btn,action,missing} from './ui.js?v=69017ce6354b'
+import {fresh,read,write,list,remove,cleanup} from './store.js?v=69017ce6354b'
+import {quiz,categoryCards,seed} from './quiz.js?v=69017ce6354b'
+import {order} from './order.js?v=69017ce6354b'
+import {measure} from './measure.js?v=69017ce6354b'
+import {demo,office} from './office.js?v=69017ce6354b'
 
 const root=$('#root')
 const pop=$('#pop')
@@ -105,7 +105,7 @@ async function render(){
     const page=document.createElement('div')
     page.innerHTML='<div class="gm focus">Подготавливаем проект…</div>'
     root.append(page)
-    const planner=await import('../planner/index.js?v=mobile-3d-r2')
+    const planner=await import('../planner/index.js?v=69017ce6354b')
     if(t!==token)return
     function save(config,preview){
       if(staff||!config||t!==token)return
@@ -117,7 +117,10 @@ async function render(){
       save(config,preview)
       if(kind==='kitchen'&&(!p.room.length&&!p.room.width||p.room.sketch)){
         const {length,width,height,fixtures}=config
-        Object.assign(p.room,{length,width,height,fixtures:structuredClone(fixtures),sketch:true})
+        Object.assign(p.room,{area:config.area,length,width,height,fixtures:structuredClone(fixtures),sketch:true})
+      }else if(kind==='kitchen'&&p.room.area>=2.88&&p.room.area<=63.75&&!p.room.points?.length){
+        // Keep the customer's measured openings and optional height separate from defaults in the sketch.
+        Object.assign(p.room,{area:config.area,length:config.length,width:config.width})
       }
       if(kind==='wardrobe')p.size={width:config.width,height:config.height,depth:config.depth}
       p.project=false;ctx.save();go('order')
@@ -126,7 +129,7 @@ async function render(){
     if(!staff&&kind==='kitchen'&&config&&p.models[kind].needsReview){
       if(confirm('Замер изменён. Перестроить расстановку по новым размерам? Отделка сохранится. Нажмите «Отмена», чтобы открыть прежний эскиз.')){
         const guides={...seed(p),layout:config.layout,appliances:config.appliances}
-        const model=await import('../planner/model.js?v=eca8ea9b8a8e')
+        const model=await import('../planner/model.js?v=69017ce6354b')
         const [rebuilt]=model.project(kind,guides)
         for(const key of ['upper','lower','top','apron','floor','light','evening','strip','hoodLight','soft','glass','handles','material'])rebuilt[key]=config[key]
         config=model.serialize(rebuilt)
@@ -145,7 +148,7 @@ async function render(){
   else if(['plan','measure','staff-measure','staff-plan'].includes(route))measure(el,ctx,route.endsWith('plan'))
   else if(['mark','staff-mark'].includes(route)){
     ctx.back=()=>go(staff?'office':from==='measure'?'measure':'order')
-    await (await import('./markup.js?v=eca8ea9b8a8e')).markup(el,ctx,index)
+    await (await import('./markup.js?v=69017ce6354b')).markup(el,ctx,index)
   }
   else if(route==='demo')demo(el)
   else if(['automation','office'].includes(route))await office(el,ctx,route)
@@ -166,7 +169,7 @@ document.addEventListener('click',async e=>{
   }
   if(b.dataset.do==='sample'){
     b.disabled=true
-    try{await submit(await (await import('./example.js?v=eca8ea9b8a8e')).example(site.works),true)}
+    try{await submit(await (await import('./example.js?v=69017ce6354b')).example(site.works),true)}
     catch(err){warn(err);b.disabled=false}
   }
   if(routeName()==='demo'&&['reset','purge'].includes(b.dataset.do))reset(b.dataset.do==='purge')
@@ -179,7 +182,7 @@ function failure(e){
 async function boot(){
   draft=await read('draft')||fresh()
   active=await read('selected')
-  site=await import('../showcase/index.js?v=eca8ea9b8a8e')
+  site=await import('../showcase/index.js?v=69017ce6354b')
   window.addEventListener('hashchange',()=>render().catch(failure))
   await render()
 }

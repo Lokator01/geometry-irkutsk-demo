@@ -31,6 +31,6 @@ export const works = [
   ['wood', 'kitchen', 'Кухня с высокими пеналами', 1440, 1471],
 ].map(([id, category, title, width, height]) => ({
   id, category, title, width, height,
-  src: './showcase/photos/' + id + '.webp?v=eca8ea9b8a8e',
-  thumb: './showcase/photos/' + id + '-sm.webp?v=eca8ea9b8a8e',
+  src: './showcase/photos/' + id + '.webp?v=69017ce6354b',
+  thumb: './showcase/photos/' + id + '-sm.webp?v=69017ce6354b',
 }))

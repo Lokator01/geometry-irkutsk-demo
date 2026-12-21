@@ -334,6 +334,7 @@ export function project(kind,seed={},config=null){
     p.filling=fills[seed.filling]?seed.filling:'mixed'
     p.hidden=false
   }else{
+    if(seed.area&&seed.area>=2.88&&seed.area<=63.75)p.area=seed.area
     p.w=dimension('length',seed.length,mm(p.w))/10
     p.d=dimension('width',seed.width,mm(p.d))/10
     p.h=dimension('height',seed.height,mm(p.h))/10

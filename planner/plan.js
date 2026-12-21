@@ -11,14 +11,15 @@ const glyph={
  bar:'<path d="M12 0v100M88 0v100"/>',table:'<rect x="5" y="7" width="90" height="86" rx="6"/>',
  window:'<path d="M0 50h100M50 0v100"/>',door:'<path d="M0 50h100"/>'
 }
-import {Kitchen as K,mm} from './model.js?v=eca8ea9b8a8e'
+import {lengthText,surfaceText,areaOf} from '../app/units.js?v=69017ce6354b'
+import {Kitchen as K,mm} from './model.js?v=69017ce6354b'
 function drawing(i,p,layer){
   const open=K.opening(i), selected=i.id===p.selected
   const w=i.w,d=i.d
   const upper=K.wall(i),dim=layer==='upper'&&!upper&&!open
   const fill=open?'#fffdf8':selected?'#d6af79':upper?'#d8c2ab':['table','bar','chair','stool','island'].includes(i.type)?'#dcb893':'#eadccb'
   return `<g data-id="${i.id}" transform="translate(${i.x} ${i.y}) rotate(${i.rot}) translate(${-w/2} ${-d/2})" opacity="${dim?.42:1}">
-    <title>${K.catalog[i.type][0]} · ${mm(w)} мм</title>
+    <title>${K.catalog[i.type][0]} · ${lengthText(mm(w))}</title>
     ${i.type==='door'?`<path d="M0 5v${w}a${w} ${w} 0 0 0 ${w} ${-w}" fill="#8c7e7012" stroke="#8c7e70"/>`:''}
     ${open?`<rect width="${w}" height="28" y="-9" fill="transparent"/>`:""}<rect width="${w}" height="${d}" rx="${i.type==='lamp'||i.type==='stool'?w/2:0}" fill="${fill}" stroke="${selected?'#996839':'#6d6154'}" stroke-width="${selected?3:1.1}" vector-effect="non-scaling-stroke"/>
     <g transform="scale(${w/100} ${d/100})" fill="none" stroke="#51463c" stroke-width="2">${i.type==='sink'&&i.round?'<circle cx="50" cy="52" r="34"/><path d="M50 10v24"/>':glyph[i.type]}${i.type==='corner'&&i.cornerSink?`<rect x="${i.x>p.w/2?18:42}" y="46" width="40" height="32" rx="7"/><circle cx="${i.x>p.w/2?36:64}" cy="62" r="4"/><path d="M${i.x>p.w/2?56:44} 42v19"/>`:''}</g></g>`
@@ -63,9 +64,9 @@ export function paint(paper,p,layer,zoom,pan){
   paper.innerHTML=`<g text-anchor="middle" fill="#d9d4c7" font-size="${15*s}">
     <rect width="${w}" height="${d}" fill="#f3f1ea" stroke="#847869" stroke-width="${6*s}"/>
     <path d="M0 ${-20*s}h${w} M${-20*s} 0v${d} M0 ${-26*s}v${12*s}M${w} ${-26*s}v${12*s}M${-26*s} 0h${12*s}M${-26*s} ${d}h${12*s}" stroke="#a29180" stroke-width="${s}"/>
-    <text x="${w/2}" y="${-31*s}">${mm(w)} мм</text>
-    <text transform="translate(${-32*s} ${d/2}) rotate(-90)">${mm(d)} мм</text>
-    <text x="${w/2}" y="${d+32*s}">${ward?'Глубина '+p.depth+' мм':contour?'Контур замера':'Площадь '+(w*d/10000).toFixed(2).replace('.',',')+' м²'}</text>
+    <text x="${w/2}" y="${-31*s}">${lengthText(mm(w))}</text>
+    <text transform="translate(${-32*s} ${d/2}) rotate(-90)">${lengthText(mm(d))}</text>
+    <text x="${w/2}" y="${d+32*s}">${ward?'Глубина '+lengthText(p.depth):contour?'Контур · '+surfaceText(areaOf(p)):'Площадь '+surfaceText(p.area||w*d/10000)+(p.area?' · эскиз':'')}</text>
     ${ward?wardrobe(p):list.map(i=>drawing(i,p,layer)).join('')}
     ${contour?`<polygon points="${contour}" fill="none" stroke="#b65a32" stroke-width="3" vector-effect="non-scaling-stroke" stroke-dasharray="8 4" pointer-events="none"/>`:''}</g>`
 }

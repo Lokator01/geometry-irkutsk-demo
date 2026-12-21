@@ -1,5 +1,6 @@
-import {$,esc,action,btn,options,field,sizeFields,notify,setDimension} from './ui.js?v=eca8ea9b8a8e'
-import {bindFiles,uploads} from './attachments.js?v=eca8ea9b8a8e'
+import {roomEntry,lengthText,measureInput,readInput,metres,surfaceText,areaOf} from './units.js?v=69017ce6354b'
+import {$,esc,action,btn,options,field,bindSizes,notify} from './ui.js?v=69017ce6354b'
+import {bindFiles,uploads} from './attachments.js?v=69017ce6354b'
 
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function walls(r){
@@ -26,8 +27,9 @@ export function plan(r){
       const [x,y]=pos(at(len/2)),ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI
       const flip=ang>90||ang<=-90
       return `<g transform="translate(${x},${y}) rotate(${ang})"><path d="M${-len*k/2} -14v-14v7h${len*k}v7v-14" stroke="#84795c" fill="none"/>
-      <text transform="translate(0,-39) rotate(${flip?180:0})" y="6">${i+1} · ${Math.round(len)} мм</text></g>`
+      <text transform="translate(0,-39) rotate(${flip?180:0})" y="6">${i+1} · ${lengthText(len)}</text></g>`
     }).join('')}
+    ${areaOf(r)&&!r.points?.length?`<text x="390" y="255" text-anchor="middle" font-size="32" font-weight="600">${surfaceText(areaOf(r))}</text>${r.area?'<text x="390" y="287" text-anchor="middle" fill="#736b5e" font-size="16">Примерные стороны</text>':''}`:''}
     ${r.fixtures.map((f,i)=>{
       const wall=edges[f.wall]
       if(!wall)return ''
@@ -36,7 +38,7 @@ export function plan(r){
       return `<g data-fixture="${i}" style="cursor:pointer"><path d="M${x} ${y}L${u} ${v}" stroke="${c}" stroke-width="14"/><circle cx="${(x+u)/2}" cy="${(y+v)/2}" r="15" fill="${c}"/><text fill="white" x="${(x+u)/2}" y="${(y+v)/2+6}">${i+1}</text></g>`
     }).join('')}</g></svg>`
 }
-export const fixtureText=f=>`${f.type}, стена ${f.wall+1}, отступ ${f.offset}, ширина ${f.width}${f.height?', высота '+f.height:''} мм${f.note?' · '+f.note:''}`
+export const fixtureText=f=>`${f.type}, стена ${f.wall+1}, отступ ${lengthText(f.offset)}, ширина ${lengthText(f.width)}${f.height?', высота '+lengthText(f.height):''}${f.note?' · '+f.note:''}`
 export function measure(el,ctx,startPlan=false){
   const {p,save}=ctx,r=p.room
   let selected=-1
@@ -49,57 +51,63 @@ export function measure(el,ctx,startPlan=false){
   function show(advanced){
     el.innerHTML=`<div class="row spread"><h1>Предварительный замер</h1>${action('Назад','back','quiet')}</div>
     ${r.sketch?'<p>Сейчас показаны размеры из 3D-эскиза. Проверьте их на месте.</p>':''}
-    <p>Укажите известные размеры в миллиметрах. Перед изготовлением их проверит специалист.</p>
+    <p>Достаточно площади в м². Если знаете длину и ширину, укажите их в метрах.</p>
     <div class="row">${action('Размеры и фото','simple',advanced?'':'active')+action('План помещения','advanced',advanced?'active':'')}</div>
     <div class="split ${advanced?'wide':''}"><div>
-    ${advanced?`<div class="plan"></div><small>Стены идут по порядку от первого угла. Отступ отсчитывается от начала стены.</small><div class="fixtures"></div>`:`<div class="panel"><h2>Помещение</h2>${sizeFields(r)}
+    ${advanced?`<div class="plan"></div><small>Стены идут по порядку от первого угла. Отступ отсчитывается от начала стены.</small><div class="fixtures"></div>`:`<div class="panel"><h2>Помещение</h2>${roomEntry(r)}
     <label>Особенности и пожелания<textarea name="note" maxlength="1600" placeholder="Например, у окна стоит радиатор">${esc(r.note)}</textarea></label>
     <label class="check"><input name="help" type="checkbox" ${p.contact.help?'checked':''}> Нужна помощь с замером</label></div>`}
-    </div><div class="panel">${advanced?`<h2>Размеры комнаты</h2>${sizeFields(r)}<div class="edit"></div>`:`<h2>Фото и планы</h2><p>Снимите стену целиком, углы, окна, двери, трубы и розетки. Подойдёт даже одно фото.</p>${uploads(true)}`}</div></div>
+    </div><div class="panel">${advanced?`<h2>Размеры комнаты</h2>${roomEntry(r)}<div class="edit"></div>`:`<h2>Фото и планы</h2><p>Снимите стену целиком, углы, окна, двери, трубы и розетки. Подойдёт даже одно фото.</p>${uploads(true)}`}</div></div>
     <div class="row">${end}</div>`
     if(!advanced)bindFiles(el,ctx)
     else {redraw();edit()}
+    bindSizes(el,r,()=>{
+      persist()
+      if(advanced){redraw();edit()}
+    })
     el.oninput=e=>{
       const t=e.target
-      if(t.closest('.sizes')&&['length','width','height'].includes(t.name)){
-        if(!t.validity.valid){t.reportValidity();return}
-        const n=Number(t.value)||undefined
-        setDimension(r,t.name,n)
-        persist()
-        if(advanced){redraw();edit()}
-      }else if(t.name==='note'){r.note=t.value;save()}
+      if(t.name==='note'){r.note=t.value;save()}
       else if(t.name==='help'){p.contact.help=t.checked;save()}
     }
   }
   function redraw(){
     $('.plan',el).innerHTML=plan(r)
-    $('.fixtures',el).innerHTML=(!r.length||!r.width?'<p>Пример 4000 × 3000 мм. Введите свои размеры для точного плана.</p>':'')+r.fixtures.map((f,i)=>`<button class="b option" data-fixture="${i}">${i+1}. ${esc(fixtureText(f))}${f.width+f.offset>walls(r)[f.wall]?.len?' · выходит за стену':''}</button>`).join('')
+    $('.fixtures',el).innerHTML=(!r.length||!r.width?'<p>Пример 4 × 3 м. Введите свои размеры для точного плана.</p>':'')+r.fixtures.map((f,i)=>`<button class="b option" data-fixture="${i}">${i+1}. ${esc(fixtureText(f))}${f.width+f.offset>walls(r)[f.wall]?.len?' · выходит за стену':''}</button>`).join('')
   }
   function edit(){
     const f=r.fixtures[selected]||{type:'Окно',wall:0,offset:0,width:1200,height:1400}
-    const edgeOptions=walls(r).map((w,i)=>`Стена ${i+1} · ${Math.round(w.len)} мм`)
+    const edgeOptions=walls(r).map((w,i)=>`Стена ${i+1} · ${lengthText(w.len)}`)
     $('.edit',el).innerHTML=`<form class="fixture"><h2>${selected<0?'Добавить на план':'Изменить отметку'}</h2>
       <div class="duo"><label>Элемент<select name="type">${options(Object.fromEntries(types.map(t=>[t,t])),f.type)}</select></label>
       <label>Расположение<select name="wall">${options(edgeOptions,f.wall)}</select></label></div>
-      <div class="sizes">${field('Отступ, мм','offset',f.offset,'type="number" min="0" required')+field('Ширина, мм','span',f.width,'type="number" min="1" required')+field('Высота, мм','rise',f.height,'type="number" min="0" max="50000"')}</div>
+      <div class="sizes">${measureInput('offset','Отступ, м',f.offset,0,50000,'required')+measureInput('span','Ширина, м',f.width,1,50000,'required')+measureInput('rise','Высота, м',f.height,0)}</div>
       ${field('Примечание','remark',f.note,'maxlength="240"')}
       <div class="row"><button class="b primary">${selected<0?'Добавить':'Сохранить'}</button>${selected>=0?action('Удалить','del')+action('Отмена','cancel','quiet'):''}</div></form>`
     const form=$('form',el)
     form.elements.type.onchange=e=>{
       const index=types.indexOf(e.target.value)
-      form.elements.span.value=[1200,850,600,300,50,80,80,180,850,20][index]
-      form.elements.rise.value=[1400,2100,0,0,0,0,0,0,600,0][index]
+      form.elements.span.value=metres([1200,850,600,300,50,80,80,180,850,20][index])
+      form.elements.rise.value=metres([1400,2100,0,0,0,0,0,0,600,0][index])
+      for(const el of form.querySelectorAll('[data-min]'))readInput(el)
     }
+    form.oninput=e=>{if(e.target.hasAttribute('data-min'))readInput(e.target)}
     form.onsubmit=e=>{
       e.preventDefault()
       const a=Object.fromEntries(new FormData(form))
-      if(!r.length||!r.width)return notify('Укажите длину и ширину комнаты.')
+      for(const el of form.querySelectorAll('[data-min]')){a[el.name]=readInput(el)??0;if(!el.reportValidity())return}
+      if(!r.length||!r.width)return notify('Укажите площадь или стороны комнаты.')
       if(+a.offset + +a.span>walls(r)[a.wall].len)return notify('Элемент выходит за границы стены. Уточните отступ и ширину.')
       if(+a.rise>r.height)return notify('Высота больше высоты помещения.')
       r.fixtures.splice(selected<0?r.fixtures.length:selected,selected<0?0:1,{type:a.type,wall:+a.wall,offset:+a.offset,width:+a.span,height:+a.rise,note:a.remark})
       selected=-1;persist();redraw();edit()
     }
   }
+  el.addEventListener('click',e=>{
+    if(!e.target.closest('[data-go],[data-do=simple],[data-do=advanced],.fixture .primary'))return
+    const invalid=$('.room-entry input:invalid',el)
+    if(invalid){e.preventDefault();e.stopImmediatePropagation();invalid.reportValidity()}
+  },true)
   el.onclick=e=>{
     const f=e.target.closest('[data-fixture]')
     if(f){selected=+f.dataset.fixture;edit();$('.edit',el).scrollIntoView({block:'nearest'});return}

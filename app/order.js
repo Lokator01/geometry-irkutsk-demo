@@ -1,5 +1,6 @@
-import {$,esc,action,btn,cats,options,field,pairs,sizeFields,sizes,modelFor,notify,setDimension} from './ui.js?v=eca8ea9b8a8e'
-import {bindFiles,uploads} from './attachments.js?v=eca8ea9b8a8e'
+import {roomEntry} from './units.js?v=69017ce6354b'
+import {$,esc,action,btn,cats,options,field,pairs,sizeFields,sizes,modelFor,notify,bindSizes} from './ui.js?v=69017ce6354b'
+import {bindFiles,uploads} from './attachments.js?v=69017ce6354b'
 
 export function order(el,ctx){
   const {p,save,category}=ctx,c=p.contact
@@ -13,7 +14,7 @@ export function order(el,ctx){
     <div class="duo">${field('Имя','name',c.name,'autocomplete="off" maxlength="80" placeholder="По желанию"')}
     <label>Мебель<select name="category">${options({'':'Пока не знаю',...cats},p.category)}</select></label></div>
     <label>Пожелания<textarea name="note" maxlength="2000" placeholder="Что важно учесть?">${esc(c.note)}</textarea></label>
-    ${model?'<p>Параметры 3D приложены к заявке. Для уточнения размеров откройте проект.</p>':p.category==='kitchen'?`<small>Размеры помещения</small>${sizeFields(p.room)}`:`<small>Примерные размеры мебели</small>${sizeFields(p.size,['width','height','depth'])}`}
+    ${model?'<p>Параметры 3D приложены к заявке. Для уточнения размеров откройте проект.</p>':p.category==='kitchen'?`<small>Размеры помещения</small>${roomEntry(p.room)}`:`<small>Примерные размеры мебели</small>${sizeFields(p.size,['width','height','depth'])}`}
     ${field('Бюджет','budget',c.budget,'maxlength="80" placeholder="Например, до 200 000 ₽"')}
     <label class="check"><input name="help" type="checkbox" ${c.help?'checked':''}> Нужна помощь с замером</label>
     </details>
@@ -29,19 +30,18 @@ export function order(el,ctx){
     </aside></form>`
   bindFiles(el,ctx)
   const form=$('form',el)
+  bindSizes(form,p.category==='kitchen'?p.room:p.size,()=>{
+    if(p.category==='kitchen'){
+      const note=$('.uploadbox > p',el)
+      note.className='existing'
+      note.textContent=sizes(p.room)
+    }
+    save()
+  })
   form.oninput=e=>{
     const t=e.target
     if(t.name==='phone')t.setCustomValidity('')
-    if(['length','width','height','depth'].includes(t.name)){
-      if(!t.validity.valid)return
-      const target=p.category==='kitchen'?p.room:p.size
-      setDimension(target,t.name,Number(t.value)||undefined)
-      if(target===p.room){
-        const note=$('.uploadbox p',el)
-        note.className='existing'
-        note.textContent=sizes(p.room)
-      }
-    }else if(t.name&&t.name!=='category')c[t.name]=t.type==='checkbox'?t.checked:t.value
+    if(t.name&&t.name!=='category')c[t.name]=t.type==='checkbox'?t.checked:t.value
     save()
   }
   form.elements.category.onchange=e=>{category(e.target.value);order(el,ctx);$('details',el).open=true}

@@ -1,6 +1,6 @@
 /* Centimetres. Plan x,y -> world X,Z. Positive cabinet Z is the door side. */
-import T from './three.min.js?v=eca8ea9b8a8e'
-import {Kitchen} from './model.js?v=eca8ea9b8a8e'
+import T from './three.min.js?v=69017ce6354b'
+import {Kitchen} from './model.js?v=69017ce6354b'
 export function createKitchenScene (host, callbacks = {}) {
   let canvas=document.createElement('canvas'),gl
   const diagnostic=e=>console.warn('Геометрия · WebGL 2',e.statusMessage||'Не удалось создать контекст')
@@ -93,7 +93,7 @@ export function createKitchenScene (host, callbacks = {}) {
   // Local CC0 material scans. Neutral 1-pixel data while the maps decode.
   const loader=new T.TextureLoader()
   function scan(file,backup,data=false,ready){
-    const t=loader.load(new URL('./'+file+'.webp?v=eca8ea9b8a8e',import.meta.url).href, tex=>{
+    const t=loader.load(new URL('./'+file+'.webp?v=69017ce6354b',import.meta.url).href, tex=>{
       if(dead)return
       tex.dispose();tex.needsUpdate=true;ready?.(tex)
       redraw()
