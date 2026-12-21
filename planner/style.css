@@ -136,7 +136,7 @@
   .gp .gp-actions button:not(.gp-icon){padding:8px;font-size:12px}
   .gp .gp-stage:has(.gp-actions:not(:empty)) .gp-tools [data-do^="zoom:"]:not([data-do="zoom:0"]){display:none}
   .gp .gp-stage:has(.gp-actions button+button) .gp-actions button{font-size:11px}
-  .gp .gp-stage:has(.gp-actions:not(:empty)) .gp-tools{bottom:62px}
+  .gp:not(.gp-walk) .gp-stage:has(.gp-actions:not(:empty)) .gp-tools{bottom:62px}
   .gp .gp-stage:has(.gp-actions button+button) .gp-actions{flex-direction:column}
   .gp .gp-paper{height:calc(100% - 104px);top:52px}
   .gp .gp-side{padding-right:env(safe-area-inset-right);padding-left:env(safe-area-inset-left)}
@@ -160,8 +160,14 @@
 .gp .gp-photo .gp-icon{display:flex}
 .gp .gp-tools [data-do=photo]{color:var(--accent)}
 .gp.gp-clean .gp-head,.gp.gp-clean .gp-side,.gp.gp-clean .gp-modes,.gp.gp-clean .gp-actions,
-.gp.gp-clean .gp-tools,.gp.gp-clean .gp-photo,.gp.gp-clean .gp-joystick{display:none!important}
-.gp.gp-clean .gp-webgl canvas{cursor:none!important}
+.gp.gp-clean .gp-tools,.gp.gp-walk:not(.gp-clean) .gp-photo{display:none!important}
+.gp.gp-clean .gp-joystick{opacity:0}
+.gp.gp-clean .gp-photo:not(:empty){
+  z-index:3;top:calc(8px + var(--gp-safe-top));right:calc(10px + var(--gp-safe-right));
+  padding:0;background:#16171457;opacity:.40
+}
+.gp.gp-clean .gp-photo:is(:hover,:focus-within){opacity:.82}
+.gp.gp-clean .gp-webgl canvas{cursor:none!important;outline:none!important}
 .gp.gp-clean .gp-msg{top:auto;bottom:max(16px,var(--gp-safe-bottom));text-align:center}
 @media (max-height:550px) and (orientation:landscape){
   .gp:not(.gp-walk) .gp-tools{flex-direction:row;right:max(8px,var(--gp-safe-right));bottom:max(8px,var(--gp-safe-bottom))}
@@ -175,7 +181,8 @@
   .gp.gp-walk .gp-modes [data-do="mode:walk"]{display:none}
   .gp.gp-walk .gp-modes [data-do="mode:scene"]::before{content:"";width:8px;height:8px;transform:rotate(45deg);border:solid currentColor;border-width:0 0 1.6px 1.6px}
   .gp.gp-walk .gp-stage .gp-tools{
-    flex-direction:row;top:calc(8px + var(--gp-safe-top));right:calc(10px + var(--gp-safe-right));bottom:auto
+    flex-direction:row;top:calc(8px + var(--gp-safe-top));right:calc(10px + var(--gp-safe-right));bottom:auto;
+    height:50px;box-sizing:border-box
   }
   .gp.gp-walk .gp-stage .gp-actions{
     bottom:calc(22px + var(--gp-safe-bottom));right:calc(24px + var(--gp-safe-right));left:auto;

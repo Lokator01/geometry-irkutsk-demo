@@ -56,7 +56,7 @@ export function describe(c,kind=c?.kind){
 }
 
 export async function mount(root,api,kind){
-  const css=new URL('./style.css?v=mobile-3d-r1',import.meta.url).href
+  const css=new URL('./style.css?v=mobile-3d-r2',import.meta.url).href
   if(!document.querySelector('link[href="'+css+'"]')){
     const link=document.createElement('link')
     link.rel='stylesheet';link.href=css;document.head.append(link)
@@ -184,7 +184,7 @@ export async function mount(root,api,kind){
       (kitchen?toggle('strip','Подсветка фартука'):'')+
       (hasHood()?toggle('hoodLight','Свет вытяжки')+'<p>Нажмите на панель вытяжки для света над плитой. Откройте шкаф над ней, чтобы увидеть условный вывод воздуховода в стену.</p>':'')+
       (scene?toggle('lite','Лёгкая графика',scene.lite):'')+
-      '<p>Для снимка нажмите на перечёркнутый глаз. Касание экрана вернёт кнопки.</p><p>Нажмите на фасад, чтобы открыть его. Потяните сцену для поворота, сведите пальцы для отдаления.</p>'+
+      '<p>Для снимка нажмите на перечёркнутый глаз. Чтобы вернуть кнопки, нажмите на глаз в правом верхнем углу.</p><p>Нажмите на фасад, чтобы открыть его. Потяните сцену для поворота, сведите пальцы для отдаления.</p>'+
       button('reset','Начать заново','gp-wide')
   }
 
@@ -215,8 +215,14 @@ export async function mount(root,api,kind){
     scene?.release()
     app.classList.toggle('gp-clean',enabled)
     $('.gp-msg').hidden=true
+    photoControl()
     scene?.resize()
     if(enabled)host.querySelector('canvas')?.focus({preventScroll:true})
+  }
+  function photoControl(){
+    $('.gp-photo').innerHTML=mode==='plan'?'':clean
+      ?tool('photo','eye','Показать интерфейс')
+      :tool('photo','hide','Скрыть интерфейс для снимка')
   }
   function actions(){
     let html=mode==='plan'&&kitchen?group('layer',{base:'Низ',upper:'Верх'},layer):''
@@ -238,7 +244,7 @@ export async function mount(root,api,kind){
     $('.gp-tabs').innerHTML=Object.entries(tabs).map(([k,t])=>button('tab:'+k,icon(k)+t,'',`aria-pressed="${tab===k&&!folded}"`)).join('')
     $('.gp-modes').innerHTML=failed?button('retry','Попробовать 3D'):group('mode',kitchen?{scene:'3D',plan:'План',walk:icon('walk')+'Прогулка'}:{scene:'3D',plan:'Чертёж'},mode,kitchen?3:2)
     const hideControls=tool('photo','hide','Скрыть интерфейс для снимка')
-    $('.gp-photo').innerHTML=mode==='scene'?hideControls:''
+    photoControl()
     $('.gp-tools').innerHTML=(mode!=='walk'?tool('zoom:1','more','Приблизить')+tool('zoom:-1','less','Отдалить'):'')+tool('zoom:0','camera','Исходный вид')+tool('full',expanded?'x':'full',expanded?'Выйти из полного экрана':'На весь экран')+
       (mode==='plan'?'':(hasHood()?lightButton('toggle:hoodLight','hood',p.hoodLight,'свет вытяжки'):'')+
         lightButton('lights','bulb',p.light,p.light?'весь свет':'общий свет')+
@@ -285,13 +291,9 @@ export async function mount(root,api,kind){
     $('.gp-loader').hidden=false
     failed=''
     try{
-      const {createKitchenScene}=await import('./scene.js?v=mobile-3d-r1').catch(cause=>{throw Object.assign(Error('scene.js',{cause}),{code:'module'})})
+      const {createKitchenScene}=await import('./scene.js?v=mobile-3d-r2').catch(cause=>{throw Object.assign(Error('scene.js',{cause}),{code:'module'})})
       if(dead)return
-      scene=createKitchenScene(host,{message,failure,restoreControls:()=>{
-        if(!clean)return false
-        photoMode(false)
-        return true
-      },openCount:n=>{opened=n;actions()},seat:v=>{seated=v;actions()},light:k=>k==='hood'?act('toggle','hoodLight'):act('lights'),select:id=>{
+      scene=createKitchenScene(host,{message,failure,ignorePick:()=>clean,openCount:n=>{opened=n;actions()},seat:v=>{seated=v;actions()},light:k=>k==='hood'?act('toggle','hoodLight'):act('lights'),select:id=>{
         if(tab==='add'&&kitchen){p.selected=id;ui(false)}
       }})
       view('scene')
@@ -397,7 +399,7 @@ export async function mount(root,api,kind){
       }
       case 'mode':view(v);break
       case 'retry':if($('.gp-loader').hidden)load();break
-      case 'photo':photoMode(true);break
+      case 'photo':photoMode(!clean);break
       case 'full':fullscreen();break
       case 'zoom':magnify(+v);break
       case 'sit':if(!seated)scene?.sit();break

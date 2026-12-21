@@ -1416,7 +1416,7 @@ export function createKitchenScene (host, callbacks = {}) {
     }
   }
   function pick(e){
-    if(callbacks.restoreControls?.())return
+    if(callbacks.ignorePick?.())return
     const target=hit(e)
     if(target?.isSwitch){callbacks.light?.(target.isSwitch);return}
     if(target?.chair){sit(target.chair);return}
