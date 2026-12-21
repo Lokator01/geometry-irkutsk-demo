@@ -105,7 +105,7 @@ async function render(){
     const page=document.createElement('div')
     page.innerHTML='<div class="gm focus">Подготавливаем проект…</div>'
     root.append(page)
-    const planner=await import('../planner/index.js?v=eca8ea9b8a8e')
+    const planner=await import('../planner/index.js?v=mobile-3d-r1')
     if(t!==token)return
     function save(config,preview){
       if(staff||!config||t!==token)return

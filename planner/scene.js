@@ -1085,7 +1085,8 @@ export function createKitchenScene (host, callbacks = {}) {
   let walkYaw=0,walkPitch=-.08,transition=null,seated=null,gyroBase=null
   const keys=new Set(), touchMove={x:0,y:0}
   const joystick=document.createElement('div')
-  joystick.style.cssText='display:none;position:absolute;z-index:2;bottom:15%;left:5%;width:82px;height:82px;border:1px solid #fff9;border-radius:50%;background:#2725234f;touch-action:none;cursor:grab'
+  joystick.className='gp-joystick'
+  joystick.style.display='none'
   joystick.setAttribute('aria-label','Перемещение по комнате')
   const stick=document.createElement('span')
   stick.style.cssText='pointer-events:none;position:absolute;inset:23px;background:#fff9ec;border-radius:50%;box-shadow:0 2px 6px #0002'
@@ -1415,6 +1416,7 @@ export function createKitchenScene (host, callbacks = {}) {
     }
   }
   function pick(e){
+    if(callbacks.restoreControls?.())return
     const target=hit(e)
     if(target?.isSwitch){callbacks.light?.(target.isSwitch);return}
     if(target?.chair){sit(target.chair);return}

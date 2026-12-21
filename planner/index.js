@@ -25,6 +25,7 @@ const paths={
   finish:'M3 4h6v15a3 3 0 0 1-6 0zM9 9l5-5 5 5-11 12M14 15h7v6H8M6 18h.1',
   add:'M3 20V8l9-5 9 5v12zM3 8l9 5 9-5M12 13v7',
   detail:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z',
+  hide:'M3 3l18 18M10 5.3Q17 4 22 12a20 20 0 0 1-3.5 4.1M6.1 6.1A20 20 0 0 0 2 12q9 12 16 6M10 10a3 3 0 0 0 4 4',
   eye:'M2 12Q12 -3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   tick:'M5 12l5 5L20 6'
 }
@@ -55,7 +56,7 @@ export function describe(c,kind=c?.kind){
 }
 
 export async function mount(root,api,kind){
-  const css=new URL('./style.css?v=eca8ea9b8a8e',import.meta.url).href
+  const css=new URL('./style.css?v=mobile-3d-r1',import.meta.url).href
   if(!document.querySelector('link[href="'+css+'"]')){
     const link=document.createElement('link')
     link.rel='stylesheet';link.href=css;document.head.append(link)
@@ -64,7 +65,7 @@ export async function mount(root,api,kind){
   const tabs=kitchen?{room:'Планировка',finish:'Материалы',add:'Модули',detail:'Настройки'}:{body:'Размеры',finish:'Материалы',room:'Наполнение',detail:'Настройки'}
   let [p,initialNotes]=project(kind,api.seed||{},api.config)
   let tab=kitchen?'room':'body',surface='lower',mode='scene',layer='base',folded=false
-  let scene,dead=false,failed='',drag=null,toastTimer,zoom=1,pan={x:0,y:0},opened=0,seated=false,expanded=false
+  let scene,dead=false,failed='',drag=null,toastTimer,zoom=1,pan={x:0,y:0},opened=0,seated=false,expanded=false,clean=false
   const undo=[],redo=[],events=new AbortController()
   const on=(el,k,fn,opts={})=>el.addEventListener(k,fn,{...opts,signal:events.signal})
   const app=document.createElement('div')
@@ -77,7 +78,7 @@ export async function mount(root,api,kind){
       <div class="gp-stage">
         <div class="gp-webgl"></div>
         <svg class="gp-paper" role="img" aria-label="${kitchen?'План сверху':'Вид спереди'}"></svg>
-        <div class="gp-modes"></div><div class="gp-tools"></div><div class="gp-actions"></div>
+        <div class="gp-modes"></div><div class="gp-tools"></div><div class="gp-actions"></div><div class="gp-photo"></div>
         <div class="gp-msg" role="status" hidden></div>
         <div class="gp-loader">Загружаем 3D…</div>
       </div>
@@ -183,7 +184,7 @@ export async function mount(root,api,kind){
       (kitchen?toggle('strip','Подсветка фартука'):'')+
       (hasHood()?toggle('hoodLight','Свет вытяжки')+'<p>Нажмите на панель вытяжки для света над плитой. Откройте шкаф над ней, чтобы увидеть условный вывод воздуховода в стену.</p>':'')+
       (scene?toggle('lite','Лёгкая графика',scene.lite):'')+
-      '<p>Нажмите на фасад, чтобы открыть его. Потяните сцену для поворота, сведите пальцы для отдаления.</p>'+
+      '<p>Для снимка нажмите на перечёркнутый глаз. Касание экрана вернёт кнопки.</p><p>Нажмите на фасад, чтобы открыть его. Потяните сцену для поворота, сведите пальцы для отдаления.</p>'+
       button('reset','Начать заново','gp-wide')
   }
 
@@ -209,6 +210,14 @@ export async function mount(root,api,kind){
       ${opening?'<p>Отступ от начала стены по часовой стрелке. Учитывается место перед дверью.</p>':''}
       ${button('remove','Удалить','gp-wide')}${button('library','К списку модулей','gp-wide')}`
   }
+  function photoMode(enabled){
+    clean=enabled
+    scene?.release()
+    app.classList.toggle('gp-clean',enabled)
+    $('.gp-msg').hidden=true
+    scene?.resize()
+    if(enabled)host.querySelector('canvas')?.focus({preventScroll:true})
+  }
   function actions(){
     let html=mode==='plan'&&kitchen?group('layer',{base:'Низ',upper:'Верх'},layer):''
     if(!kitchen)html=button('toggle:hidden',icon('eye')+(p.hidden?'Фасады':'Внутри'))
@@ -228,10 +237,12 @@ export async function mount(root,api,kind){
     $('[data-do="redo"]').disabled=!redo.length
     $('.gp-tabs').innerHTML=Object.entries(tabs).map(([k,t])=>button('tab:'+k,icon(k)+t,'',`aria-pressed="${tab===k&&!folded}"`)).join('')
     $('.gp-modes').innerHTML=failed?button('retry','Попробовать 3D'):group('mode',kitchen?{scene:'3D',plan:'План',walk:icon('walk')+'Прогулка'}:{scene:'3D',plan:'Чертёж'},mode,kitchen?3:2)
+    const hideControls=tool('photo','hide','Скрыть интерфейс для снимка')
+    $('.gp-photo').innerHTML=mode==='scene'?hideControls:''
     $('.gp-tools').innerHTML=(mode!=='walk'?tool('zoom:1','more','Приблизить')+tool('zoom:-1','less','Отдалить'):'')+tool('zoom:0','camera','Исходный вид')+tool('full',expanded?'x':'full',expanded?'Выйти из полного экрана':'На весь экран')+
       (mode==='plan'?'':(hasHood()?lightButton('toggle:hoodLight','hood',p.hoodLight,'свет вытяжки'):'')+
         lightButton('lights','bulb',p.light,p.light?'весь свет':'общий свет')+
-        tool('toggle:evening',p.evening?'sun':'moon',p.evening?'Вернуть дневной свет':'Включить ночной режим'))
+        tool('toggle:evening',p.evening?'sun':'moon',p.evening?'Вернуть дневной свет':'Включить ночной режим'))+(mode==='walk'?hideControls:'')
     const panel={room:roomPanel,body:bodyPanel,add:addPanel,finish:finishesPanel,detail:detailPanel}
     content.innerHTML=(failed?`<p>${failed} Доступен 2D-режим.</p>`:'')+
       (tab==='add'&&picked()?editor(picked()):panel[tab]())
@@ -245,6 +256,7 @@ export async function mount(root,api,kind){
   }
   function view(next){
     if(failed&&next!=='plan')return
+    if(clean)photoMode(false)
     const old=mode;$(".gp-msg").hidden=true
     mode=next
     if(mode==='plan'&&kitchen&&old!==mode){
@@ -255,7 +267,7 @@ export async function mount(root,api,kind){
     render(false)
     if(mode==='walk'&&old!==mode){
       scene?.mode('walk')
-      message(matchMedia('(pointer:coarse)').matches?'Джойстик слева для шага. Ведите пальцем по комнате для обзора.':'Шагайте стрелками или WASD. Потяните мышью для обзора.',4400)
+      message(matchMedia('(pointer:coarse)').matches?'Слева ходите, справа ведите пальцем для обзора.':'Шагайте стрелками или WASD. Потяните мышью для обзора.',2300)
     }
   }
   function failure(error){
@@ -264,6 +276,7 @@ export async function mount(root,api,kind){
       error?.code==='lost'?'Прервалась работа графики. Повторите запуск 3D.':
       error?.code==='module'?'Не загрузился модуль 3D. Проверьте соединение и обновите страницу.':
       'Не удалось построить 3D-сцену. Обновите страницу или повторите запуск.'
+    if(clean){clean=false;app.classList.remove('gp-clean')}
     scene?.destroy();scene=null
     mode='plan';render()
     message(failed+' Доступен 2D-режим.')
@@ -272,9 +285,13 @@ export async function mount(root,api,kind){
     $('.gp-loader').hidden=false
     failed=''
     try{
-      const {createKitchenScene}=await import('./scene.js?v=eca8ea9b8a8e').catch(cause=>{throw Object.assign(Error('scene.js',{cause}),{code:'module'})})
+      const {createKitchenScene}=await import('./scene.js?v=mobile-3d-r1').catch(cause=>{throw Object.assign(Error('scene.js',{cause}),{code:'module'})})
       if(dead)return
-      scene=createKitchenScene(host,{message,failure,openCount:n=>{opened=n;actions()},seat:v=>{seated=v;actions()},light:k=>k==='hood'?act('toggle','hoodLight'):act('lights'),select:id=>{
+      scene=createKitchenScene(host,{message,failure,restoreControls:()=>{
+        if(!clean)return false
+        photoMode(false)
+        return true
+      },openCount:n=>{opened=n;actions()},seat:v=>{seated=v;actions()},light:k=>k==='hood'?act('toggle','hoodLight'):act('lights'),select:id=>{
         if(tab==='add'&&kitchen){p.selected=id;ui(false)}
       }})
       view('scene')
@@ -380,6 +397,7 @@ export async function mount(root,api,kind){
       }
       case 'mode':view(v);break
       case 'retry':if($('.gp-loader').hidden)load();break
+      case 'photo':photoMode(true);break
       case 'full':fullscreen();break
       case 'zoom':magnify(+v);break
       case 'sit':if(!seated)scene?.sit();break
@@ -448,7 +466,8 @@ export async function mount(root,api,kind){
     }
     if(dialog.open)return
     if(e.code==='Escape'){
-      if(mode==='walk')view('scene')
+      if(clean){e.preventDefault();photoMode(false)}
+      else if(mode==='walk')view('scene')
       else if(expanded)fullscreen()
     }
     if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();act(e.shiftKey?'redo':'undo')}
